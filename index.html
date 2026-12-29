@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тень Бытия</title>
+<meta name="claude:search" content="Мрачная страница-визитка в символьном стиле: имя собирается из знаков, увядает цветок, падает пепел. Есть кнопки выключения пепла и смены цветов.">
+<style>
+:root{--bg:#000;--fg:#a8a6a1;--dim:#77756f;box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root.inv{--bg:#c9c6be;--fg:#161514;--dim:#4d4a45;color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 ui-monospace,"Courier New",monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:34rem;margin:auto;padding:16px 20px 40px}
+nav{display:flex;gap:8px}
+button,a{font:inherit;color:var(--dim);background:none;border:0;padding:8px 0}
+#name{height:34vh}
+h1{position:absolute;left:-999em}
+.gifts{display:flex;justify-content:space-between;margin:28px 0 8px}
+.gifts button{white-space:pre;line-height:1.15;color:var(--fg);font-size:15px}
+.gifts button:disabled{opacity:.3}.gifts button.on{opacity:1}
+#say{min-height:5em;text-align:center}
+#tree{display:block;width:100%;height:340px}
+a{color:var(--fg)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main>
+<nav><button id="ash">[ пепел ]</button><button id="inv">[ инверсия ]</button></nav>
+<h1>Тень Бытия</h1>
+<div id="name"></div>
+<p>Всё, что имеет начало, уже отбрасывает тень.</p>
+<p>Смысла не выдали. Пустота честнее красивых обещаний.</p>
+<p>Выберите один подарок. Открыть можно только один.</p>
+<div class="gifts"></div>
+<p id="say" aria-live="polite"></p>
+<canvas id="tree" style="position:static" aria-label="Растущее ядовитое дерево"></canvas>
+<p><a href="https://t.me/Tg_T_000" target="_blank" rel="noopener">@Tg_T_000</a></p>
+</main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),box=document.getElementById('name');
+const S='.:;*+-=/\\|#%01';
+const r=n=>Math.random()*n;
+const ch=()=>S[r(S.length)|0];
+let W,H,P=[],A=[],ashOn=true,touch=null;
+function build(){
+  const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;
+  c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  const o=document.createElement('canvas');o.width=W;o.height=H;
+  const g=o.getContext('2d');
+  const s=Math.min(W/5,84);
+  g.font='bold '+s+'px serif';g.textAlign='center';
+  const top=box.offsetTop+box.offsetHeight/2;
+  g.fillText('Тень',W/2,top);g.fillText('Бытия',W/2,top+s);
+  const data=g.getImageData(0,0,W,H).data;P=[];
+  for(let j=0;j<H;j+=5)for(let i=0;i<W;i+=4)
+    if(data[(j*W+i)*4+3]>128)P.push({hx:i,hy:j,x:r(W),y:r(H),c:ch()});
+  A=Array.from({length:90},()=>({x:r(W),y:r(H),v:.2+r(.7),c:'.,·\'`'[r(5)|0]}));
+}
+function draw(){
+  x.clearRect(0,0,W,H);
+  const col=getComputedStyle(document.documentElement);
+  x.fillStyle=col.getPropertyValue('--fg');x.font='7px monospace';
+  for(const p of P){
+    if(touch&&Math.hypot(p.x-touch.x,p.y+-scrollY-touch.y)<60){p.x+=r(24)-12;p.y+=r(24)-6}
+    p.x+=(p.hx-p.x)*.03;p.y+=(p.hy-p.y)*.03;
+    if(Math.random()<.0004){p.y+=r(70)}
+    x.fillText(p.c,p.x,p.y-scrollY);
+  }
+  if(ashOn){
+    x.fillStyle=col.getPropertyValue('--dim');x.font='14px monospace';
+    for(const a of A){a.y+=a.v;a.x+=Math.sin(a.y/40)*.3;if(a.y>H){a.y=0;a.x=r(W)}x.fillText(a.c,a.x,a.y)}
+  }
+  requestAnimationFrame(draw);
+}
+const texts=[
+'Ты искал знак. Это просто коробка. Значение ей придумал ты.',
+'Никто не просил первую клетку делиться. С тех пор все расплачиваются за чужое «да будет».',
+'Вселенная не против тебя. Она тебя даже не заметила.'];
+const box3=document.querySelector('.gifts'),say=document.getElementById('say');
+const KEY='gift';
+let got=null,timer,grown=false;
+try{if(location.hash==='#sbros')localStorage.removeItem(KEY);got=localStorage.getItem(KEY)}catch(e){}
+const shut=' _\\/_ \n|__|__|\n|  |  |\n|__|__|',open=' \\  / \n|_    _|\n|  ??  |\n|______|';
+const btns=texts.map((t,i)=>{const b=document.createElement('button');b.textContent=shut;b.setAttribute('aria-label','Подарок '+(i+1));box3.append(b);b.onclick=()=>pick(i);return b});
+function pick(i){
+  if(got!==null&&+got!==i)return;
+  got=i;try{localStorage.setItem(KEY,i)}catch(e){}
+  btns.forEach((b,k)=>{b.disabled=k!==i});
+  btns[i].textContent=open;btns[i].className='on';
+  if(say.textContent){grow();return}
+  say.textContent=texts[i];
+  timer=setTimeout(grow,6000);
+}
+say.onclick=()=>grow();
+function grow(){
+  if(grown||got===null)return;grown=true;clearTimeout(timer);
+  const t=document.getElementById('tree'),g=t.getContext('2d'),d=devicePixelRatio||1,w=t.clientWidth,h=340;
+  t.width=w*d;t.height=h*d;g.scale(d,d);g.font='10px monospace';g.textAlign='center';
+  const q=[];
+  (function br(px,py,a,len,n){
+    const ex=px+Math.cos(a)*len,ey=py+Math.sin(a)*len;
+    for(let k=0;k<len;k+=5)q.push({o:(7-n)+k/len,x:px+(ex-px)*k/len,y:py+(ey-py)*k/len,c:n>4?'#':n>2?'|':'/\\'[Math.random()*2|0]});
+    if(n>1){br(ex,ey,a-.35-r(.3),len*.76,n-1);br(ex,ey,a+.35+r(.3),len*.76,n-1)}
+    else q.push({o:7.5+r(2),x:ex,y:ey,c:'●',f:1});
+  })(w/2,h-10,-Math.PI/2,85,7);
+  q.sort((a,b)=>a.o-b.o);
+  let n=0;
+  t.scrollIntoView({behavior:'smooth',block:'nearest'});
+  (function step(){
+    for(let k=0;k<5&&n<q.length;k++,n++){const p=q[n];g.fillStyle=p.f?'#6f9a3c':'#85827c';g.fillText(p.c,p.x,p.y)}
+    if(n<q.length)requestAnimationFrame(step);
+  })();
+}
+if(got!==null)pick(+got);
+document.getElementById('ash').onclick=()=>ashOn=!ashOn;
+document.getElementById('inv').onclick=()=>document.documentElement.classList.toggle('inv');
+addEventListener('pointerdown',e=>touch={x:e.clientX,y:e.clientY});
+addEventListener('pointermove',e=>{if(touch)touch={x:e.clientX,y:e.clientY}});
+addEventListener('pointerup',()=>touch=null);
+addEventListener('pointercancel',()=>touch=null);
+let lw=innerWidth;
+addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;build()}});
+build();draw();
+</script>
+</body>
+</html>
